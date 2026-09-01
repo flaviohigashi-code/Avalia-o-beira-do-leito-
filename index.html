@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Avaliação Pré-Anestésica</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f2f4f7;
+    margin: 0;
+    padding: 12px;
+    color: #1a1a1a;
+  }
+  h1 {
+    font-size: 18px;
+    margin: 4px 0 16px;
+    color: #1d3557;
+  }
+  .card {
+    background: #fff;
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .card h2 {
+    font-size: 14px;
+    margin: 0 0 10px;
+    color: #457b9d;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  label {
+    display: block;
+    font-size: 13px;
+    margin-top: 10px;
+    margin-bottom: 4px;
+    color: #333;
+  }
+  input[type="text"], input[type="number"], textarea {
+    width: 100%;
+    padding: 9px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 15px;
+  }
+  textarea { resize: vertical; min-height: 40px; }
+  .row { display: flex; gap: 8px; }
+  .row > div { flex: 1; }
+  .toggles { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .toggle-btn {
+    padding: 8px 12px;
+    border: 1px solid #ccc;
+    border-radius: 20px;
+    background: #fafafa;
+    font-size: 13px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .toggle-btn.active {
+    background: #e63946;
+    color: #fff;
+    border-color: #e63946;
+  }
+  .toggle-btn.active.ok {
+    background: #2a9d8f;
+    border-color: #2a9d8f;
+  }
+  .inline-detail {
+    margin-top: 6px;
+    display: none;
+  }
+  .inline-detail.show { display: block; }
+  button.gerar {
+    width: 100%;
+    padding: 14px;
+    background: #1d3557;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    margin-top: 6px;
+    cursor: pointer;
+  }
+  #resultado {
+    width: 100%;
+    white-space: pre-wrap;
+    background: #fff;
+    border-radius: 10px;
+    padding: 14px;
+    font-size: 14px;
+    line-height: 1.5;
+    border: 1px solid #ddd;
+    margin-top: 12px;
+    display: none;
+    font-family: inherit;
+    min-height: 260px;
+  }
+  .hint-editavel {
+    font-size: 12px;
+    color: #666;
+    text-align: center;
+    margin-top: 4px;
+    display: none;
+  }
+  button.copiar {
+    width: 100%;
+    padding: 12px;
+    background: #2a9d8f;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    margin-top: 8px;
+    cursor: pointer;
+    display: none;
+  }
+  .msg-copiado {
+    text-align: center;
+    color: #2a9d8f;
+    font-size: 13px;
+    margin-top: 4px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<h1>Avaliação Pré-Anestésica</h1>
+
+<div class="card">
+  <h2>Identificação</h2>
+  <label>Nome do paciente</label>
+  <input type="text" id="nome">
+  <div class="row">
+    <div>
+      <label>Idade</label>
+      <input type="number" id="idade">
+    </div>
+    <div>
+      <label>Peso (kg)</label>
+      <input type="number" id="peso">
+    </div>
+    <div>
+      <label>Altura (cm)</label>
+      <input type="number" id="altura">
+    </div>
+  </div>
+  <label>Cirurgia proposta</label>
+  <input type="text" id="cirurgia">
+</div>
+
+<div class="card">
+  <h2>Jejum</h2>
+  <div class="row">
+    <div>
+      <label>Sólidos desde</label>
+      <input type="text" id="jejum_solido" placeholder="ex: 22h ontem">
+    </div>
+    <div>
+      <label>Líquidos desde</label>
+      <input type="text" id="jejum_liquido" placeholder="ex: 06h hoje">
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Histórico cirúrgico/anestésico</h2>
+  <label>Cirurgias/anestesias prévias</label>
+  <div class="toggles">
+    <div class="toggle-btn ok" data-group="cir_previa" data-value="Nega cirurgias/anestesias prévias">Nega</div>
+    <div class="toggle-btn" data-group="cir_previa" data-value="Refere cirurgias/anestesias prévias">Refere</div>
+  </div>
+  <div class="inline-detail" id="det_cir_previa">
+    <textarea id="cir_previa_desc" placeholder="Quais, quando, intercorrências"></textarea>
+  </div>
+
+  <label>Intercorrência anestésica (náusea, vômito, despertar difícil)</label>
+  <div class="toggles">
+    <div class="toggle-btn ok" data-group="intercorrencia" data-value="Nega intercorrência anestésica prévia">Nega</div>
+    <div class="toggle-btn" data-group="intercorrencia" data-value="Refere intercorrência anestésica prévia">Refere</div>
+  </div>
+  <div class="inline-detail" id="det_intercorrencia">
+    <textarea id="intercorrencia_desc" placeholder="Descrever"></textarea>
+  </div>
+
+  <label>História familiar de problema anestésico</label>
+  <div class="toggles">
+    <div class="toggle-btn ok" data-group="hist_familiar" data-value="Nega história familiar de problema anestésico">Nega</div>
+    <div class="toggle-btn" data-group="hist_familiar" data-value="Refere história familiar de problema anestésico">Refere</div>
+  </div>
+  <div class="inline-detail" id="det_hist_familiar">
+    <textarea id="hist_familiar_desc" placeholder="Descrever"></textarea>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Alergias</h2>
+  <div class="toggles">
+    <div class="toggle-btn ok" data-group="alergia" data-value="Nega alergias">NAA</div>
+    <div class="toggle-btn" data-group="alergia" data-value="Refere alergia">Refere</div>
+  </div>
+  <div class="inline-detail" id="det_alergia">
+    <textarea id="alergia_desc" placeholder="A quê e tipo de reação"></textarea>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Comorbidades</h2>
+  <div class="toggles">
+    <div class="toggle-btn ok" data-group="comorbidade" data-value="Nega comorbidades">Nega</div>
+    <div class="toggle-btn" data-group="comorbidade" data-value="Refere comorbidades">Refere</div>
+  </div>
+  <div class="inline-detail" id="det_comorbidade">
+    <textarea id="comorbidade_desc" placeholder="HAS, DM, cardiopatia, DPOC/asma, apneia do sono, doença renal/hepática, coagulopatia etc."></textarea>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Medicações em uso</h2>
+  <div class="toggles">
+    <div class="toggle-btn ok" data-group="medicacao" data-value="Nega uso de medicações">Nega</div>
+    <div class="toggle-btn" data-group="medicacao" data-value="Em uso de medicação(ões)">Em uso</div>
+  </div>
+  <div class="inline-detail" id="det_medicacao">
+    <textarea id="medicacao_desc" placeholder="Nome, dose, horário. Atenção a anticoagulantes/antiagregantes"></textarea>
+  </div>
+  <label>Anticoagulante/antiagregante</label>
+  <div class="toggles">
+    <div class="toggle-btn ok" data-group="anticoag" data-value="Nega uso de anticoagulante/antiagregante">Nega</div>
+    <div class="toggle-btn" data-group="anticoag" data-value="Em uso de anticoagulante/antiagregante">Em uso</div>
+  </div>
+  <div class="inline-detail" id="det_anticoag">
+    <textarea id="anticoag_desc" placeholder="Qual, última dose, suspensão orientada?"></textarea>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Uso de emagrecedores</h2>
+  <label>Uso de medicação emagrecedora (ex: Ozempic, Saxenda, Mounjaro)?</label>
+  <div class="toggles">
+    <div class="toggle-btn ok" data-group="emagrecedor" data-value="Uso de emagrecedores: nega">Não</div>
+    <div class="toggle-btn" data-group="emagrecedor" data-value="Uso de emagrecedores: sim">Sim</div>
+  </div>
+  <div class="inline-detail" id="det_emagrecedor">
+    <label>Qual medicação e há quanto tempo foi a última dose?</label>
+    <textarea id="emagrecedor_desc" placeholder="ex: Ozempic 1mg, última dose há 5 dias"></textarea>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Hábitos</h2>
+  <div class="toggles">
+    <div class="toggle-btn ok" data-group="habitos" data-value="Nega tabagismo, etilismo ou uso de drogas">Nega</div>
+    <div class="toggle-btn" data-group="habitos" data-value="Refere hábito(s)">Refere</div>
+  </div>
+  <div class="inline-detail" id="det_habitos">
+    <textarea id="habitos_desc" placeholder="Tabagismo, etilismo, drogas - quantidade/frequência"></textarea>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Outros</h2>
+  <label>Prótese dentária / dentes soltos / piercings</label>
+  <textarea id="outros_desc" placeholder="Descrever se houver"></textarea>
+  <label>Possibilidade de gestação (se aplicável)</label>
+  <div class="toggles">
+    <div class="toggle-btn" data-group="gestante" data-value="não">Não se aplica</div>
+    <div class="toggle-btn ok" data-group="gestante" data-value="não gestante">Nega possibilidade</div>
+    <div class="toggle-btn" data-group="gestante" data-value="possibilidade de gestação">Refere possibilidade</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Observações livres</h2>
+  <textarea id="obs" placeholder="Qualquer outra informação relevante"></textarea>
+</div>
+
+<button class="gerar" onclick="gerarTexto()">Gerar resumo</button>
+
+<textarea id="resultado" readonly></textarea>
+<div class="hint-editavel" id="hintEditavel">Toque no texto acima para editar antes de copiar</div>
+<button class="copiar" id="btnCopiar" onclick="copiarTexto()">Copiar texto</button>
+<div class="msg-copiado" id="msgCopiado">Copiado!</div>
+
+<script>
+document.querySelectorAll('.toggle-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const group = btn.dataset.group;
+    document.querySelectorAll('.toggle-btn[data-group="' + group + '"]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+
+    const detailMap = {
+      cir_previa: 'det_cir_previa',
+      intercorrencia: 'det_intercorrencia',
+      hist_familiar: 'det_hist_familiar',
+      alergia: 'det_alergia',
+      comorbidade: 'det_comorbidade',
+      medicacao: 'det_medicacao',
+      anticoag: 'det_anticoag',
+      emagrecedor: 'det_emagrecedor',
+      habitos: 'det_habitos'
+    };
+    const detId = detailMap[group];
+    if (detId) {
+      const detEl = document.getElementById(detId);
+      const isPositive = !btn.classList.contains('ok');
+      detEl.classList.toggle('show', isPositive);
+    }
+  });
+});
+
+function getActive(group) {
+  const el = document.querySelector('.toggle-btn.active[data-group="' + group + '"]');
+  return el ? el.dataset.value : null;
+}
+
+function gerarTexto() {
+  const nome = document.getElementById('nome').value.trim();
+  const idade = document.getElementById('idade').value.trim();
+  const peso = document.getElementById('peso').value.trim();
+  const altura = document.getElementById('altura').value.trim();
+  const cirurgia = document.getElementById('cirurgia').value.trim();
+  const jejumSolido = document.getElementById('jejum_solido').value.trim();
+  const jejumLiquido = document.getElementById('jejum_liquido').value.trim();
+
+  let linhas = [];
+
+  linhas.push('AVALIAÇÃO PRÉ-ANESTÉSICA');
+  if (nome) linhas.push('Paciente: ' + nome);
+  let dados = [];
+  if (idade) dados.push(idade + ' anos');
+  if (peso) dados.push(peso + ' kg');
+  if (altura) dados.push(altura + ' cm');
+  if (dados.length) linhas.push(dados.join(', '));
+  if (cirurgia) linhas.push('Cirurgia proposta: ' + cirurgia);
+
+  linhas.push('');
+  let jejumTxt = [];
+  if (jejumSolido) jejumTxt.push('sólidos desde ' + jejumSolido);
+  if (jejumLiquido) jejumTxt.push('líquidos desde ' + jejumLiquido);
+  linhas.push('Jejum: ' + (jejumTxt.length ? jejumTxt.join('; ') : 'não informado'));
+
+  function addBloco(label, group, descId) {
+    const val = getActive(group);
+    if (!val) return;
+    const desc = document.getElementById(descId) ? document.getElementById(descId).value.trim() : '';
+    let linha = val;
+    if (desc) linha += ' — ' + desc;
+    linhas.push(linha);
+  }
+
+  linhas.push('');
+  addBloco('Cirurgia prévia', 'cir_previa', 'cir_previa_desc');
+  addBloco('Intercorrência', 'intercorrencia', 'intercorrencia_desc');
+  addBloco('Histórico familiar', 'hist_familiar', 'hist_familiar_desc');
+
+  linhas.push('');
+  addBloco('Alergia', 'alergia', 'alergia_desc');
+
+  linhas.push('');
+  addBloco('Comorbidades', 'comorbidade', 'comorbidade_desc');
+
+  linhas.push('');
+  addBloco('Medicação', 'medicacao', 'medicacao_desc');
+  addBloco('Anticoagulante', 'anticoag', 'anticoag_desc');
+  addBloco('Emagrecedor', 'emagrecedor', 'emagrecedor_desc');
+
+  linhas.push('');
+  addBloco('Hábitos', 'habitos', 'habitos_desc');
+
+  const outrosDesc = document.getElementById('outros_desc').value.trim();
+  const gestante = getActive('gestante');
+  if (outrosDesc || gestante) {
+    linhas.push('');
+    if (outrosDesc) linhas.push('Outros: ' + outrosDesc);
+    if (gestante && gestante !== 'não') linhas.push('Gestação: ' + gestante);
+  }
+
+  const obs = document.getElementById('obs').value.trim();
+  if (obs) {
+    linhas.push('');
+    linhas.push('Obs: ' + obs);
+  }
+
+  const texto = linhas.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+
+  const resultado = document.getElementById('resultado');
+  resultado.value = texto;
+  resultado.removeAttribute('readonly');
+  resultado.style.display = 'block';
+  document.getElementById('btnCopiar').style.display = 'block';
+  document.getElementById('hintEditavel').style.display = 'block';
+  document.getElementById('msgCopiado').style.display = 'none';
+  resultado.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function copiarTexto() {
+  const texto = document.getElementById('resultado').value;
+  const msg = document.getElementById('msgCopiado');
+
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(texto).then(() => {
+      msg.style.display = 'block';
+    }).catch(() => {
+      fallbackCopy(texto);
+      msg.style.display = 'block';
+    });
+  } else {
+    fallbackCopy(texto);
+    msg.style.display = 'block';
+  }
+}
+</script>
+
+</body>
+</html>
