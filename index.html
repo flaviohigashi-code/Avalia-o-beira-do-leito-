@@ -155,20 +155,6 @@
 </div>
 
 <div class="card">
-  <h2>Jejum</h2>
-  <div class="row">
-    <div>
-      <label>Sólidos desde</label>
-      <input type="text" id="jejum_solido" placeholder="ex: 22h ontem">
-    </div>
-    <div>
-      <label>Líquidos desde</label>
-      <input type="text" id="jejum_liquido" placeholder="ex: 06h hoje">
-    </div>
-  </div>
-</div>
-
-<div class="card">
   <h2>Histórico cirúrgico/anestésico</h2>
   <label>Cirurgias/anestesias prévias</label>
   <div class="toggles">
@@ -280,6 +266,30 @@
   <textarea id="obs" placeholder="Qualquer outra informação relevante"></textarea>
 </div>
 
+<div class="card">
+  <h2>Orientação de jejum</h2>
+  <label style="margin-top:0">Cirurgia</label>
+  <div class="toggles">
+    <div class="toggle-btn ok active" data-group="dia_cir" data-value="amanhã">Amanhã</div>
+    <div class="toggle-btn ok" data-group="dia_cir" data-value="hoje">Hoje</div>
+  </div>
+  <div class="row">
+    <div>
+      <label>Horário previsto</label>
+      <input type="time" id="hora_cir" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;font-size:15px">
+    </div>
+    <div>
+      <label>Sólidos (h)</label>
+      <input type="number" id="jejum_solido" value="8">
+    </div>
+    <div>
+      <label>Líq. claros (h)</label>
+      <input type="number" id="jejum_liquido" value="2">
+    </div>
+  </div>
+  <label style="color:#666;font-size:12px">Sem horário previsto, sai só "jejum de X horas".</label>
+</div>
+
 <button class="gerar" onclick="gerarTexto()">Gerar resumo</button>
 
 <textarea id="resultado" readonly></textarea>
@@ -339,12 +349,6 @@ function gerarTexto() {
   if (dados.length) linhas.push(dados.join(', '));
   if (cirurgia) linhas.push('Cirurgia proposta: ' + cirurgia);
 
-  linhas.push('');
-  let jejumTxt = [];
-  if (jejumSolido) jejumTxt.push('sólidos desde ' + jejumSolido);
-  if (jejumLiquido) jejumTxt.push('líquidos desde ' + jejumLiquido);
-  linhas.push('Jejum: ' + (jejumTxt.length ? jejumTxt.join('; ') : 'não informado'));
-
   function addBloco(label, group, descId) {
     const val = getActive(group);
     if (!val) return;
@@ -385,6 +389,41 @@ function gerarTexto() {
   if (obs) {
     linhas.push('');
     linhas.push('Obs: ' + obs);
+  }
+
+  // Jejum calculado a partir do horário previsto da cirurgia
+  const horaCir = document.getElementById('hora_cir').value; // "HH:MM"
+  const diaCir = getActive('dia_cir') || 'amanhã';
+  function fmt(min) {
+    const h = Math.floor(min / 60) % 24, m = min % 60;
+    return String(h).padStart(2, '0') + (m ? ':' + String(m).padStart(2, '0') : 'h');
+  }
+  function fraseJejum(horas) {
+    const hNum = parseFloat(String(horas).replace(',', '.'));
+    if (!hNum) return null;
+    if (!horaCir) return 'de ' + horas + (hNum === 1 ? ' hora' : ' horas');
+    const [hh, mm] = horaCir.split(':').map(Number);
+    // minutos contados a partir da 00h de hoje
+    const cirMin = (diaCir === 'amanhã' ? 1440 : 0) + hh * 60 + mm;
+    const ini = cirMin - Math.round(hNum * 60);
+    const dia = ini >= 1440 ? 'amanhã' : ini >= 0 ? 'hoje' : 'ontem';
+    const t = fmt(((ini % 1440) + 1440) % 1440);
+    const prep = /^01(h|:)/.test(t) ? 'da' : 'das';
+    return 'a partir ' + prep + ' ' + t + ' de ' + dia;
+  }
+  let jejumTxt = [];
+  const fs = fraseJejum(jejumSolido), fl = fraseJejum(jejumLiquido);
+  if (horaCir) {
+    if (fs) jejumTxt.push('sólidos ' + fs);
+    if (fl) jejumTxt.push('líquidos claros ' + fl);
+  } else {
+    if (fs) jejumTxt.push(fs + ' para sólidos');
+    if (fl) jejumTxt.push(fl + ' para líquidos claros');
+  }
+  if (jejumTxt.length) {
+    linhas.push('');
+    if (horaCir) linhas.push('Cirurgia prevista para ' + diaCir + ' às ' + fmt(Number(horaCir.split(':')[0]) * 60 + Number(horaCir.split(':')[1])) + '.');
+    linhas.push('Oriento jejum ' + (horaCir ? 'para ' : '') + jejumTxt.join(' e ') + '.');
   }
 
   const texto = linhas.join('\n').replace(/\n{3,}/g, '\n\n').trim();
